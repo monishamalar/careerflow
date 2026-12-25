@@ -1,0 +1,509 @@
+JOBTRACK - COMPLETE PROJECT DETAILS
+===================================
+
+1. PROJECT OVERVIEW
+-------------------
+
+JobTrack is a full-stack web application that helps a job seeker organize
+applications in one place. It provides a dashboard for application tracking,
+career insights based on dashboard data, account authentication, and a profile
+for education, career preferences, and technical skills.
+
+The project is designed to make a job search easier to manage by showing:
+
+- Total applications
+- Applied applications
+- Interview applications
+- Selected applications
+- Rejected applications
+- Application status patterns
+- Common job roles, locations, and job types
+- Useful next actions based on application history
+
+
+2. WHY THIS PROJECT WAS CREATED
+-------------------------------
+
+Job seekers often manage applications in notebooks, spreadsheets, or messages.
+This can make it difficult to remember:
+
+- Which company was contacted
+- Which role was applied for
+- The application location
+- The job type
+- The current application status
+- The date of application
+- Notes and follow-up actions
+
+JobTrack solves this problem by storing the information in a central application.
+It gives a clear dashboard and private career insights without using fake job
+listings or invalid apply links.
+
+
+3. MAIN FEATURES
+----------------
+
+Dashboard:
+- Add a new application
+- Enter or select a company name
+- Enter or select a job role
+- Add location
+- Select job type
+- Select application status
+- Add notes
+- Search applications
+- Filter applications by status
+- Edit applications
+- Delete applications
+- View dashboard statistics
+
+Career Insights:
+- Uses only applications saved in the dashboard
+- Calculates total applications
+- Calculates active applications
+- Calculates interview rate
+- Calculates success rate
+- Displays status counts
+- Displays the most-used job role
+- Displays the most-used location
+- Displays the most-used job type
+- Suggests a useful next action
+
+My Profile:
+- Full name
+- Account email
+- Education category
+- Degree
+- Branch or specialization
+- College
+- Graduation year
+- Technical skills
+- Preferred roles
+- Preferred locations
+- Preferred job type
+- Custom "Other" fields where needed
+- Profile completion percentage
+
+Authentication:
+- Create an account
+- Log in
+- Protect profile and application APIs using a JWT token
+- Log out
+
+
+4. TECHNOLOGY STACK
+-------------------
+
+Frontend:
+- React 19
+- Vite
+- Axios
+- Lucide React icons
+- HTML5
+- CSS3
+- JavaScript
+
+Backend:
+- Node.js
+- Express.js
+- Mongoose
+- MongoDB Atlas
+- JSON Web Tokens (JWT)
+- bcryptjs
+- dotenv
+- CORS
+
+Database:
+- MongoDB Atlas
+- Mongoose schemas and models
+
+Development tools:
+- npm
+- nodemon
+- Oxlint
+- Vite build system
+
+
+5. PROJECT ARCHITECTURE
+-----------------------
+
+The project uses a client-server architecture.
+
+Frontend:
+- Runs in the browser
+- Provides the dashboard, profile, and career insights UI
+- Sends API requests using Axios
+- Stores only the login token in browser localStorage
+
+Backend:
+- Runs with Node.js and Express
+- Handles authentication
+- Handles application CRUD operations
+- Handles profile updates
+- Calculates career insights
+- Validates requests
+- Connects to MongoDB Atlas
+
+Database:
+- Stores users and applications
+- Uses MongoDB collections
+- Uses Mongoose schemas
+
+
+6. PROJECT FOLDER STRUCTURE
+---------------------------
+
+jobtrack_completed/
+|
+|-- backend/
+|   |-- config/db.js
+|   |-- middleware/auth.js
+|   |-- models/Application.js
+|   |-- models/User.js
+|   |-- routes/applicationRoutes.js
+|   |-- routes/authRoutes.js
+|   |-- .env
+|   |-- .env.example
+|   |-- migrate.js
+|   |-- package.json
+|   `-- server.js
+|
+|-- frontend/
+|   |-- src/App.jsx
+|   |-- src/App.css
+|   |-- src/Insights.jsx
+|   |-- src/Profile.jsx
+|   |-- src/Root.jsx
+|   |-- src/main.jsx
+|   |-- src/services/api.js
+|   |-- package.json
+|   `-- vite.config.js
+|
+|-- README.md
+|-- PROJECT_DETAILS.txt
+`-- .gitignore
+
+
+7. WHERE DATA IS STORED
+-----------------------
+
+Application data:
+- Stored in MongoDB Atlas
+- Collection: applications
+- Each application belongs to a user through the user ID
+- Application fields include:
+  - Company name
+  - Job role
+  - Location
+  - Job type
+  - Status
+  - Notes
+  - Applied date
+  - User ID
+
+Profile data:
+- Stored in MongoDB Atlas
+- Collection: users
+- Each account has one user document
+- Profile fields include:
+  - Name
+  - Email
+  - Education
+  - Custom education
+  - Degree
+  - Custom degree
+  - Branch or specialization
+  - Custom branch
+  - College
+  - Custom college
+  - Graduation year
+  - Technical skills
+  - Preferred roles
+  - Preferred locations
+  - Preferred job type
+
+Authentication data:
+- Passwords are hashed using bcryptjs
+- The backend does not store the raw password
+- A JWT token is generated after login or registration
+- The frontend stores that token in browser localStorage
+- The token is sent in the Authorization header for protected API requests
+
+Current database behavior:
+- The current MongoDB URI does not specify a database name.
+- Mongoose therefore uses the default database name "test".
+- This means the current database is "test".
+- The current collections are "users" and "applications".
+
+Important:
+- Profile details are not stored in localStorage.
+- The browser stores only the login token.
+- Profile and application details remain in MongoDB after browser refresh,
+  logout, or login from another browser.
+
+
+8. HOW PROFILE SAVE WORKS
+-------------------------
+
+When the user clicks "Save profile":
+
+1. The frontend collects the profile form values.
+2. Comma-separated skills, preferred roles, and preferred locations are converted
+   into arrays.
+3. The frontend sends them to PUT /api/auth/me.
+4. The backend verifies the JWT token.
+5. The backend finds the logged-in user's document.
+6. The backend updates the profile fields.
+7. MongoDB stores the updated document.
+8. When My Profile opens again, GET /api/auth/me loads the saved values.
+
+
+9. HOW APPLICATION SAVE WORKS
+-----------------------------
+
+When the user adds an application:
+
+1. The frontend validates the company and job role.
+2. The frontend checks for a duplicate company-role pair.
+3. The frontend sends the application to POST /api/applications.
+4. The backend verifies the JWT token.
+5. The backend checks required fields and duplicates.
+6. MongoDB stores the application with the logged-in user's ID.
+7. The dashboard reloads applications.
+8. Career Insights calculates values from the updated application list.
+
+
+10. HOW CAREER INSIGHTS WORKS
+-----------------------------
+
+Career Insights does not use fake job listings or external recommendation APIs.
+It reads only the applications added by the logged-in user.
+
+It calculates:
+
+- Total applications
+- Active applications
+- Interview rate
+- Success rate
+- Status counts
+- Most common role
+- Most common location
+- Most common job type
+- Suggested next action
+
+The information is private to the logged-in account.
+
+
+11. PROFILE FIELD RECOMMENDATIONS
+---------------------------------
+
+Education:
+- Engineering
+- Arts
+- Science
+- Commerce
+- Management
+- Other
+
+Degree:
+- Suggestions are shown based on the selected education.
+- Custom values can be typed.
+- Selecting "Other" displays an additional field for the exact degree.
+
+Branch / specialization:
+- Engineering departments include Computer Science, IT, ECE, Electrical,
+  Mechanical, Civil, Chemical, AI, Data Science, Robotics, and many more.
+- Arts, science, commerce, and management have separate branch suggestions.
+- Selecting "Other" displays an additional field for the exact branch.
+
+College:
+- Common Indian universities and colleges are suggested.
+- Custom college names can be typed.
+- Selecting "Other" displays an additional field.
+
+Graduation year:
+- Suggested year values are available.
+- A custom year can also be entered.
+
+Technical skills:
+- Multiple skills can be entered in comma-separated format.
+- Example: React, Node.js, SQL
+- Quick skill buttons can add common skills.
+- Duplicate skill names are not added twice.
+
+
+12. REQUIREMENTS
+----------------
+
+Before running the project, install:
+
+- Node.js
+- npm
+- A working internet connection
+- MongoDB Atlas access
+- A modern browser
+
+The project uses Node.js packages installed from package.json files.
+
+
+13. ENVIRONMENT CONFIGURATION
+-----------------------------
+
+The backend uses a .env file.
+
+Required variables:
+
+PORT=5000
+MONGO_URI=your_mongodb_connection_string
+JWT_SECRET=your_long_random_secret
+
+The real backend/.env file should not be shared or committed.
+The backend/.env.example file contains safe placeholder values.
+
+
+14. INSTALLATION
+----------------
+
+Open a terminal in the project root.
+
+Install backend dependencies:
+
+cd C:\Users\pmoni\Downloads\jobtrack_completed\backend
+npm install
+
+Install frontend dependencies:
+
+cd C:\Users\pmoni\Downloads\jobtrack_completed\frontend
+npm install
+
+The node_modules folders are not required to be copied between computers.
+Run npm install on the new computer.
+
+
+15. RUNNING THE PROJECT
+-----------------------
+
+The backend and frontend must run in separate terminals.
+
+Terminal 1 - Backend:
+
+cd C:\Users\pmoni\Downloads\jobtrack_completed\backend
+npm run dev
+
+Backend URL:
+
+http://localhost:5000
+
+Terminal 2 - Frontend:
+
+cd C:\Users\pmoni\Downloads\jobtrack_completed\frontend
+npm run dev
+
+Frontend URL:
+
+http://localhost:5173
+
+Open the frontend URL in a browser.
+
+If dependencies are already installed, use npm run dev in both folders.
+
+
+16. PRODUCTION FRONTEND BUILD
+-----------------------------
+
+To create a production frontend build:
+
+cd C:\Users\pmoni\Downloads\jobtrack_completed\frontend
+npm run build
+
+The generated build is placed in:
+
+frontend/dist/
+
+
+17. BACKEND MIGRATION
+---------------------
+
+An older database version may contain a legacy global application index.
+If an existing database has that problem, run:
+
+cd C:\Users\pmoni\Downloads\jobtrack_completed\backend
+npm run migrate -- you@example.com
+
+This command:
+- Removes the legacy company-role index
+- Assigns ownerless applications to the specified account
+
+Use this only when migrating an older database.
+
+
+18. SECURITY NOTES
+------------------
+
+- Never share the real .env file.
+- Never commit MongoDB passwords or JWT secrets.
+- Keep JWT_SECRET long and random.
+- Use a unique MongoDB password.
+- Do not expose the database credentials in screenshots or documentation.
+- Use HTTPS in a public deployment.
+- The current project is intended for local development and practical
+  demonstration.
+
+
+19. COMMON TROUBLESHOOTING
+--------------------------
+
+Frontend cannot load data:
+- Check that the backend is running on port 5000.
+- Check the browser console for API errors.
+- Confirm that the login token exists.
+- Confirm that MongoDB Atlas is reachable.
+
+MongoDB connection failed:
+- Check MONGO_URI in backend/.env.
+- Confirm the username and password.
+- Confirm the Atlas IP access settings.
+- Confirm the database user has permission.
+
+Unauthorized error:
+- Log out and log in again.
+- Confirm the JWT_SECRET did not change.
+- Clear the browser token if it belongs to an old backend.
+
+Port already in use:
+- Stop the process using the port.
+- Or change PORT in backend/.env.
+- Update frontend VITE_API_URL if the backend URL changes.
+
+
+20. CURRENT PROJECT STATUS
+--------------------------
+
+The project currently includes:
+
+- Working authentication
+- Working dashboard application CRUD
+- Working search and status filtering
+- Working profile save and reload
+- Working career insights
+- Custom company entry
+- Expanded company suggestions
+- Expanded college suggestions
+- Education-specific degree suggestions
+- Education-specific branch suggestions
+- Custom Other fields
+- Multiple technical skill entry
+- MongoDB Atlas storage
+- Responsive dashboard-style interface
+
+The project does not use fake job listings or invalid external apply links.
+Career Insights is based on real user dashboard applications.
+
+
+21. AUTHOR
+----------
+
+Project: JobTrack
+Developer: Monisha P
+
+END OF PROJECT DETAILS

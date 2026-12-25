@@ -1,0 +1,210 @@
+1. Create — Adding a New Job Application
+Frontend: frontend/src/App.jsx
+When the user fills out the “Add Application” modal and clicks Add Application, the function handleSubmit (lines 106–164) runs:
+
+e.preventDefault() stops the page from reloading.
+It clears any previous error with setError("").
+It determines the company name and job role:
+If the dropdown value is "Other", it uses the text typed into customCompany / customRole; otherwise it uses the selected dropdown value.
+Both values are trimmed.
+Client-side required-field check: if either companyName or jobRole is empty, it sets an error message and returns.
+Client-side duplicate check: it searches the existing applications state array to see if a record with the same company name and job role already exists (ignoring the record being edited). If so, it shows an error and returns.
+It builds the applicationData object:
+js   const applicationData = {
+     companyName,
+     jobRole,
+     location: form.location.trim(),
+     jobType: form.jobType,
+     status: form.status,
+     notes: form.notes.trim()
+   };
+If editingId is null (new application), it sends:
+js   await axios.post(API, applicationData);
+   where API is defined at line 17 as:
+
+js   const API = "http://localhost:5000/api/applications";
+On success it calls resetForm() to clear the modal, then fetchApplications() to reload the list from the server.
+If the server responds with an error, the catch block sets setError(...) using the backend’s error message.
+Backend: backend/routes/applicationRoutes.js
+The POST / route (lines 71–104) handles the request:
+
+validateApplication(req.body) checks that companyName and jobRole are present and not empty. If missing, it returns 400.
+findDuplicate(companyName, jobRole) searches MongoDB for an existing document with the same company name and job role (case‑insensitive collation). If found, it returns 409 Conflict.
+It creates a new Mongoose document:
+js   const newApplication = new Application({
+     ...req.body,
+     companyName,
+     jobRole
+   });
+await newApplication.save() writes the document to MongoDB Atlas.
+It returns 201 Created with the saved document as JSON.
+---
+
+2. Read — Fetching and Displaying Applications
+Frontend: frontend/src/App.jsx
+Fetching: The function fetchApplications (lines 71–81) runs when the component mounts:
+
+jsuseEffect(() => {
+  fetchApplications();
+}, []);
+Inside fetchApplications:
+
+await axios.get(API) calls the backend GET endpoint.
+On success, setApplications(response.data) stores the full array in React state.
+If it fails, setError("Unable to load applications. Check your backend.") is set.
+setLoading(false) always runs in the finally block.
+Displaying: The component renders a table using filteredApplications (computed at lines 216–227). Each row shows:
+
+Company name and job role
+Location (or “Not specified”)
+Job type
+Applied date (formatted with new Date(app.appliedDate).toLocaleDateString())
+Status badge
+Edit and Delete buttons
+Backend: backend/routes/applicationRoutes.js
+The GET / route (lines 58–68) returns every application:
+
+jsconst applications = await Application.find().sort({ createdAt: -1 });
+res.status(200).json(applications);
+It retrieves all documents from the applications collection, sorted by newest first.
+
+---
+
+3. Update — Editing an Existing Application
+Frontend: frontend/src/App.jsx
+Clicking the pencil icon calls handleEdit(application) (lines 168–198).
+It checks whether the app’s company and role exist in the static companies / jobRoles dropdown lists.
+It fills the form state with the existing values, setting customCompany / customRole only if the value is not in the dropdown list.
+It sets editingId to application._id and opens the modal.
+When the user clicks Save Changes, handleSubmit runs again.
+Because editingId is not null, it sends:
+js   await axios.put(`${API}/${editingId}`, applicationData);
+On success, it calls resetForm() (which clears editingId) and fetchApplications().
+Backend: backend/routes/applicationRoutes.js
+The PUT /:id route (lines 107–161):
+
+Validates that req.params.id is a valid MongoDB ObjectId; otherwise returns 400.
+Runs validateApplication(req.body) for required fields; otherwise 400.
+Runs findDuplicate(companyName, jobRole, req.params.id) to check for duplicates, but excludes the current document using query._id = { $ne: excludeId }. If duplicate found, returns 409.
+Updates the document:
+js   const updatedApplication = await Application.findByIdAndUpdate(
+     req.params.id,
+     { ...req.body, companyName, jobRole },
+     { new: true, runValidators: true }
+   );
+{ new: true } returns the updated document.
+{ runValidators: true } re-runs Mongoose schema validation.
+If no document was found, returns 404.
+Otherwise returns 200 with the updated document.
+---
+
+4. Delete — Removing an Application
+Frontend: frontend/src/App.jsx
+The function handleDelete(id) (lines 201–213):
+
+Shows a browser confirmation dialog (window.confirm). If the user cancels, it returns.
+Calls:
+js   await axios.delete(`${API}/${id}`);
+On success, calls fetchApplications() to refresh the list without the deleted item.
+On failure, sets setError("Unable to delete application.").
+Backend: backend/routes/applicationRoutes.js
+The DELETE /:id route (lines 164–188):
+
+Validates req.params.id as a valid ObjectId; otherwise 400.
+Runs:
+js   const deletedApplication = await Application.findByIdAndDelete(req.params.id);
+If nothing was deleted, returns 404.
+Otherwise returns 200 with { message: "Application deleted successfully." }.
+---
+
+5. API Flow — Actual Endpoints and HTTP Methods
+All routes are mounted under /api/applications in backend/server.js (line 24):
+
+HTTP Method	Endpoint	Backend route file	Frontend caller
+GET	/api/applications	routes/applicationRoutes.js line 58	fetchApplications() via axios.get(API)
+POST	/api/applications	routes/applicationRoutes.js line 71	handleSubmit() via axios.post(API, ...)
+PUT	/api/applications/:id	routes/applicationRoutes.js line 107	handleSubmit() via axios.put(${API}/${editingId}, ...)
+DELETE	/api/applications/:id	routes/applicationRoutes.js line 164	handleDelete(id) via axios.delete(${API}/${id})
+There are no other API endpoints implemented. There is no search endpoint, no filter endpoint, and no stats endpoint — those are computed entirely in the frontend (see section 7).
+
+---
+
+6. Complete Data Flow
+Here is the step-by-step path for a write operation (Create/Update) using POST as the example. The same pattern applies to GET, PUT, and DELETE with the appropriate HTTP method.
+
+1. User fills the form in React (App.jsx)
+   ↓
+2. handleSubmit() builds applicationData object
+   ↓
+3. axios.post(API, applicationData) sends JSON over HTTP to backend
+   ↓
+4. Express middleware in server.js:
+      - cors() allows the browser request
+      - express.json() parses req.body
+   ↓
+5. Express route POST / in routes/applicationRoutes.js receives req
+   ↓
+6. validateApplication() checks required fields
+   ↓
+7. findDuplicate() queries MongoDB via Mongoose model (models/Application.js)
+   ↓
+8. new Application(...).save() writes document to MongoDB Atlas
+   ↓
+9. Mongoose returns the saved document to the route
+   ↓
+10. Route sends HTTP 201 response with JSON back to browser
+   ↓
+11. Axios resolves the promise; App.jsx calls resetForm() and fetchApplications()
+   ↓
+12. React re-renders the table with the new application included
+Read flow:
+
+useEffect → fetchApplications → axios.get(API) → Express GET / →
+Application.find() → MongoDB → JSON array → setApplications → UI table re-renders
+Delete flow:
+
+handleDelete(id) → axios.delete(${API}/${id}) → Express DELETE /:id →
+Application.findByIdAndDelete(id) → MongoDB → 200 response → fetchApplications → UI updates
+Important note: The frontend base URL is hardcoded as http://localhost:5000/api/applications (App.jsx line 17). If the backend runs on a different port or host, this constant must be changed manually. There is no environment variable or proxy configuration visible in the frontend source for the API URL.
+
+---
+
+7. Search and Filtering
+This happens entirely in the React frontend, not in the backend. The backend GET / returns all records without any query parameters for search or filtering.
+
+State
+In App.jsx (lines 60–62):
+
+jsconst [search, setSearch] = useState("");
+const [statusFilter, setStatusFilter] = useState("All");
+User input
+Search input (lines 360–365): an <input> whose onChange updates search.
+Status dropdown (lines 368–378): a <select> with options All, Applied, Interview, Selected, Rejected. Its onChange updates statusFilter.
+Derived filtered list
+Lines 216–227 compute filteredApplications on every render:
+
+jsconst filteredApplications = applications.filter((app) => {
+  const matchesSearch =
+    `${app.companyName} ${app.jobRole} ${app.location || ""}`
+      .toLowerCase()
+      .includes(search.toLowerCase());
+
+  const matchesStatus =
+    statusFilter === "All" ||
+    app.status === statusFilter;
+
+  return matchesSearch && matchesStatus;
+});
+Search checks whether the typed text appears anywhere in the combined string of company name, job role, and location (case‑insensitive).
+Status filter keeps only records whose status matches the selected value, unless "All" is chosen.
+Dashboard statistics
+Lines 230–231 define a helper:
+
+jsconst count = (status) =>
+  applications.filter((app) => app.status === status).length;
+This counts how many records in the full applications array have each status (Applied, Interview, Selected, Rejected) and displays them in the stats grid.
+
+---
+
+Summary for an Interview
+> JobTrack is a MERN-stack job application tracker. The React frontend (frontend/src/App.jsx) manages the UI, form state, search, filtering, and dashboard statistics entirely on the client. It talks to a Node/Express backend (backend/server.js, backend/routes/applicationRoutes.js) using Axios and four REST endpoints: GET /api/applications, POST /api/applications, PUT /api/applications/:id, and DELETE /api/applications/:id. The backend validates input, prevents duplicate company-role combinations, and performs CRUD operations on MongoDB Atlas through the Mongoose model in backend/models/Application.js. Adding, viewing, editing, or deleting an application follows the flow: React form → Axios HTTP request → Express route → Mongoose model → MongoDB → JSON response → React re-render. Search and status filtering are applied client-side to the fetched array; the backend does not expose separate search or filter endpoints.
